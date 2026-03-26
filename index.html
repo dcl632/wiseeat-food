@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>台灣食物熱量查詢 — WiseEat 食物營養圖鑑</title>
+<meta name="description" content="查詢台灣常見食物的熱量和營養成分。滷肉飯、珍珠奶茶、鹽酥雞、蚵仔煎等 20+ 種食物的卡路里、蛋白質、碳水、脂肪數據。">
+<meta name="keywords" content="台灣食物熱量,卡路里,營養成分,滷肉飯熱量,珍奶熱量,鹽酥雞熱量">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; line-height: 1.6; color: #1a1a2e; background: #f8f9fc; }
+  .hero { background: linear-gradient(135deg, #1E1B4B, #7B74DF); color: #fff; padding: 48px 24px; text-align: center; }
+  .hero h1 { font-size: 32px; margin-bottom: 12px; }
+  .hero p { font-size: 16px; opacity: 0.85; max-width: 500px; margin: 0 auto 24px; }
+  .cta { display: inline-block; background: #fff; color: #1E1B4B; padding: 12px 32px; border-radius: 999px; font-weight: 700; text-decoration: none; font-size: 16px; }
+  .container { max-width: 800px; margin: 0 auto; padding: 24px; }
+  .search { width: 100%; padding: 14px 20px; border: 2px solid #e2e8f0; border-radius: 12px; font-size: 16px; margin: 24px 0; }
+  .food-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+  .food-card { background: #fff; border-radius: 16px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); transition: transform 0.2s; cursor: pointer; text-decoration: none; color: inherit; }
+  .food-card:hover { transform: translateY(-2px); box-shadow: 0 4px 16px rgba(0,0,0,0.1); }
+  .food-name { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+  .food-serving { font-size: 13px; color: #64748b; margin-bottom: 12px; }
+  .food-cal { font-size: 28px; font-weight: 800; color: #FF7A45; margin-bottom: 12px; }
+  .macros { display: flex; gap: 16px; }
+  .macro { flex: 1; text-align: center; }
+  .macro-bar { height: 6px; border-radius: 3px; margin-bottom: 6px; }
+  .macro-val { font-size: 15px; font-weight: 700; }
+  .macro-label { font-size: 12px; color: #94a3b8; }
+  .footer { text-align: center; padding: 32px; color: #94a3b8; font-size: 13px; }
+  .footer a { color: #7B74DF; }
+  .badge { display: inline-block; background: #f0fdf4; color: #16a34a; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; margin-left: 8px; }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>🍱 台灣食物熱量圖鑑</h1>
+  <p>AI 精準分析 20+ 種台灣常見食物的熱量與營養成分</p>
+  <a href="https://apps.apple.com/app/wiseeat/id000000000" class="cta">📱 免費下載 WiseEat</a>
+</div>
+
+<div class="container">
+  <input type="text" class="search" placeholder="🔍 搜尋食物（例如：滷肉飯、珍奶）" id="search" oninput="filterFoods()">
+
+  <div class="food-grid" id="grid"></div>
+</div>
+
+<div class="footer">
+  <p>數據由 WiseEat AI 分析提供，僅供參考。實際數值因食材和烹調方式而異。</p>
+  <p style="margin-top:8px;"><a href="https://dcl632.github.io/wiseeat-privacy/">隱私權政策</a> · <a href="mailto:alanliaodev@gmail.com">聯絡我們</a></p>
+  <p style="margin-top:8px;">© 2026 WiseEat. 拍照就知道熱量。</p>
+</div>
+
+<script>
+const foods = [
+  { name: "鹽酥雞", cal: 585, p: 28, c: 32, f: 38, serving: "一份 (200g)", fact: "= 跑步 60 分鐘" },
+  { name: "珍珠奶茶", cal: 467, p: 4, c: 78, f: 12, serving: "全糖大杯", fact: "糖 52g = WHO 建議量 2 倍" },
+  { name: "滷肉飯", cal: 512, p: 15, c: 68, f: 18, serving: "一碗 (300g)", fact: "= 雞肉飯的 1.5 倍" },
+  { name: "蚵仔煎", cal: 480, p: 18, c: 55, f: 20, serving: "一份", fact: "碳水比你想的多" },
+  { name: "雞排", cal: 630, p: 35, c: 28, f: 42, serving: "一份 (250g)", fact: "脂肪 42g" },
+  { name: "臭豆腐", cal: 530, p: 22, c: 30, f: 35, serving: "炸，一份", fact: "不愧是炸的" },
+  { name: "牛肉麵", cal: 680, p: 35, c: 72, f: 22, serving: "一碗", fact: "= 半天的熱量" },
+  { name: "水餃", cal: 420, p: 18, c: 48, f: 16, serving: "10 顆", fact: "10 顆就一餐" },
+  { name: "蛋餅", cal: 285, p: 10, c: 32, f: 12, serving: "一份", fact: "早餐最低卡之一" },
+  { name: "排骨便當", cal: 780, p: 32, c: 85, f: 28, serving: "一個", fact: "蛋白質其實不夠" },
+  { name: "小籠包", cal: 380, p: 16, c: 42, f: 15, serving: "8 顆", fact: "小心沾醬" },
+  { name: "刈包", cal: 380, p: 15, c: 40, f: 18, serving: "一個", fact: "台灣漢堡" },
+  { name: "肉圓", cal: 350, p: 12, c: 45, f: 14, serving: "一個", fact: "皮是地瓜粉" },
+  { name: "蔥油餅", cal: 450, p: 8, c: 52, f: 22, serving: "加蛋一份", fact: "加蛋多 80 卡但多 6g 蛋白" },
+  { name: "涼麵", cal: 550, p: 15, c: 65, f: 24, serving: "一份", fact: "芝麻醬超油" },
+  { name: "滷味", cal: 450, p: 25, c: 30, f: 25, serving: "一份（中等）", fact: "點法差 3 倍熱量" },
+  { name: "紅豆餅", cal: 160, p: 3, c: 28, f: 4, serving: "一個", fact: "3 個 = 一碗白飯" },
+  { name: "火鍋", cal: 800, p: 40, c: 60, f: 40, serving: "個人鍋", fact: "還沒算吃到飽" },
+  { name: "燒餅油條", cal: 450, p: 10, c: 55, f: 20, serving: "一份", fact: "油條 = 炸麵團" },
+  { name: "7-11御飯糰", cal: 200, p: 6, c: 35, f: 4, serving: "一個", fact: "減脂好幫手" },
+];
+
+function renderFoods(list) {
+  const grid = document.getElementById('grid');
+  grid.innerHTML = list.map(f => `
+    <div class="food-card">
+      <div class="food-name">${f.name}<span class="badge">${f.fact}</span></div>
+      <div class="food-serving">${f.serving}</div>
+      <div class="food-cal">${f.cal} <span style="font-size:16px;font-weight:500;color:#94a3b8">kcal</span></div>
+      <div class="macros">
+        <div class="macro">
+          <div class="macro-bar" style="background:#F87171"></div>
+          <div class="macro-val">${f.p}g</div>
+          <div class="macro-label">蛋白質</div>
+        </div>
+        <div class="macro">
+          <div class="macro-bar" style="background:#F7B267"></div>
+          <div class="macro-val">${f.c}g</div>
+          <div class="macro-label">碳水</div>
+        </div>
+        <div class="macro">
+          <div class="macro-bar" style="background:#60A5FA"></div>
+          <div class="macro-val">${f.f}g</div>
+          <div class="macro-label">脂肪</div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function filterFoods() {
+  const q = document.getElementById('search').value.trim().toLowerCase();
+  const filtered = q ? foods.filter(f => f.name.includes(q)) : foods;
+  renderFoods(filtered);
+}
+
+renderFoods(foods);
+</script>
+</body>
+</html>
